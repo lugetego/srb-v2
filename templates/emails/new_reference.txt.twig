@@ -1,11 +1,8 @@
 Sistema de Referencias Bibliográficas — CCM UNAM
-================================================
 
 Se ha registrado una nueva publicación en el SRB.
 
-────────────────────────────────────────────────
 DATOS DE LA PUBLICACIÓN
-────────────────────────────────────────────────
 
 Tipo:    {{ ref.type|capitalize }}
 {% if ref.title %}
@@ -21,22 +18,16 @@ Autores institucionales:
 {% endfor %}
 {% endif %}
 {% if ref.yearPub %}
-Año publicación: {{ ref.yearPub }}
+Año:     {{ ref.yearPub }}
+{% elseif ref.yearPreprint %}
+Año:     {{ ref.yearPreprint }}
 {% endif %}
-{% if ref.yearPreprint %}
-Año preprint:    {{ ref.yearPreprint }}
-{% endif %}
-
-
 {% if ref.journal %}
-Revista:  {{ ref.journal }}{% if ref.volume %}, Vol. {{ ref.volume }}{% endif %}{% if ref.issue %}, No. {{ ref.issue }}{% endif %}{% if ref.pages %}, pp. {{ ref.pages }}{% endif %}
+Revista: {{ ref.journal }}{% if ref.volume %}, Vol. {{ ref.volume }}{% endif %}{% if ref.issue %}, No. {{ ref.issue }}{% endif %}{% if ref.pages %}, pp. {{ ref.pages }}{% endif %}
 
 {% endif %}
 {% if ref.bookTitle %}
-Libro:    {{ ref.bookTitle }}
-{% endif %}
-{% if ref.editor %}
-Editor:   {{ ref.editor }}
+Libro:   {{ ref.bookTitle }}
 {% endif %}
 {% if ref.publisher %}
 Editorial: {{ ref.publisher }}{% if ref.placePub %}, {{ ref.placePub }}{% endif %}
@@ -46,20 +37,8 @@ Editorial: {{ ref.publisher }}{% if ref.placePub %}, {{ ref.placePub }}{% endif 
 Institución: {{ ref.school }}{% if ref.thesisType %} ({{ ref.thesisType }}){% endif %}
 
 {% endif %}
-{% if ref.keywords %}
-Palabras clave: {{ ref.keywords }}
-{% endif %}
-{% if ref.issn %}
-ISSN:  {{ ref.issn }}
-{% endif %}
-{% if ref.isbn %}
-ISBN:  {{ ref.isbn }}
-{% endif %}
 
-{% if ref.doi or ref.url or ref.arxiv or ref.mathscinet or ref.zmath or ref.inspires %}
-────────────────────────────────────────────────
 ENLACES EXTERNOS
-────────────────────────────────────────────────
 {% if ref.doi %}
 DOI:        https://doi.org/{{ ref.doi }}
 {% endif %}
@@ -78,28 +57,8 @@ zbMATH:     {{ ref.zmath }}
 {% if ref.inspires %}
 INSPIRE:    {{ ref.inspires }}
 {% endif %}
-{% endif %}
-
-{% if ref.abst %}
-────────────────────────────────────────────────
-RESUMEN
-────────────────────────────────────────────────
-{{ ref.abst }}
-
-{% endif %}
-{% if ref.notas %}
-────────────────────────────────────────────────
-NOTAS
-────────────────────────────────────────────────
-{{ ref.notas }}
-
-{% endif %}
-────────────────────────────────────────────────
-ACCESO AL REGISTRO
-────────────────────────────────────────────────
 
 Ver registro:   {{ url }}
 
-────────────────────────────────────────────────
 Centro de Ciencias Matemáticas — UNAM, Campus Morelia
 Este es un mensaje automático, no responder a esta dirección.
