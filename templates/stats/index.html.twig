@@ -51,9 +51,8 @@
 .ypill.active { background: var(--srb-accent); border-color: var(--srb-accent); color: #fff; }
 
 /* KPI tiles */
-.kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
-@media (max-width: 860px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 500px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+@media (max-width: 600px) { .kpi-row { grid-template-columns: 1fr 1fr; } }
 .kpi {
     background: var(--srb-surface); border: 1px solid var(--srb-border);
     border-radius: var(--srb-radius); padding: 16px 18px 14px; box-shadow: var(--srb-shadow);
@@ -99,8 +98,11 @@ table.res-tbl th {
 }
 table.res-tbl th:first-child { text-align: left; }
 table.res-tbl th.th-total { color: var(--srb-accent); border-left: 1px solid var(--srb-border); padding-left: 10px; }
-table.res-tbl tbody tr { border-bottom: 1px solid var(--srb-border); }
+table.res-tbl tbody tr { border-bottom: 1px solid var(--srb-border); transition: background .12s; }
 table.res-tbl tbody tr:last-child { border-bottom: none; }
+table.res-tbl tbody tr:nth-child(even) { background: #f8f9fc; }
+table.res-tbl tbody tr:hover { background: var(--srb-acclt) !important; }
+table.res-tbl tfoot tr { background: none !important; }
 table.res-tbl td { padding: 11px 10px 11px 0; color: var(--srb-t2); text-align: right; vertical-align: middle; }
 table.res-tbl td:first-child { color: var(--srb-t1); text-align: left; font-weight: 600; padding-right: 16px; }
 table.res-tbl td.td-total { font-weight: 700; color: var(--srb-accent); border-left: 1px solid var(--srb-border); padding-left: 10px; }
@@ -127,8 +129,6 @@ table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accen
 {% endblock %}
 
 {% block body %}
-{% set doiPct    = totals.total > 0 ? ((totals.doi_count / totals.total * 100)|round) : 0 %}
-{% set pdfPct    = totals.total > 0 ? ((totals.pdf_count / totals.total * 100)|round) : 0 %}
 {% set artPct    = totals.total > 0 ? ((totals.article_count / totals.total * 100)|round) : 0 %}
 
 {% set journalMax = byJournal|first %}
@@ -157,16 +157,6 @@ table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accen
             <div class="kpi-sub">registrados</div>
         </div>
         <div class="kpi">
-            <div class="kpi-lbl">Cobertura DOI</div>
-            <div class="kpi-val c-green">{{ doiPct }}%</div>
-            <div class="kpi-sub">{{ totals.doi_count|number_format(0, '.', ',') }} referencias</div>
-        </div>
-        <div class="kpi">
-            <div class="kpi-lbl">Con PDF</div>
-            <div class="kpi-val c-teal">{{ pdfPct }}%</div>
-            <div class="kpi-sub">{{ totals.pdf_count|number_format(0, '.', ',') }} referencias</div>
-        </div>
-        <div class="kpi">
             <div class="kpi-lbl">Artículos</div>
             <div class="kpi-val c-purple">{{ totals.article_count|number_format(0, '.', ',') }}</div>
             <div class="kpi-sub">{{ artPct }}% del total</div>
@@ -176,16 +166,76 @@ table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accen
     {# ── Charts ── #}
     <div class="charts-row">
         <div class="card">
-            <div class="sec-label">Publicaciones por año</div>
+            <div class="sec-label">Artículos publicados por año</div>
             <canvas id="barChart" height="200"></canvas>
         </div>
         <div class="card">
-            <div class="sec-label">Distribución por tipo</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+                <div class="sec-label" style="margin-bottom:0">Distribución por tipo</div>
+                <div id="donutYearFilter" style="display:flex;gap:6px;flex-wrap:wrap;">
+                    {% for y in byType|keys %}
+                    <button class="ypill{% if loop.last %} active{% endif %}" data-dyear="{{ y }}">{{ y }}</button>
+                    {% endfor %}
+                </div>
+            </div>
             <canvas id="donutChart" height="240"></canvas>
         </div>
     </div>
 
-    {# ── Top journals ── #}
+    {# ── Researcher table ── #}
+    <div class="card card-full">
+        <div class="sec-label" style="margin-bottom:14px">Artículos por investigador</div>
+
+        <div class="filter-bar" id="yearFilter">
+            <span class="filter-lbl">Año</span>
+            <button class="ypill active" data-year="all">Todos</button>
+            {# JS renders year pills from data #}
+        </div>
+
+        <div class="table-scroll">
+            <table class="res-tbl" id="resTable"></table>
+        </div>
+        <p style="margin-top:10px;font-size:.78rem;color:var(--srb-t3);">
+            <i class="bi bi-info-circle"></i>
+            La suma por investigador puede superar el total de artículos únicos porque un mismo artículo con
+            varios coautores del CCM se contabiliza una vez por cada autor.
+            Haz clic en cualquier celda para ver la lista de artículos. &mdash;
+            <button id="btnMulti" class="btn btn-link btn-sm p-0" style="font-size:.78rem;vertical-align:baseline;">
+                Ver artículos con múltiples autores institucionales
+            </button>
+        </p>
+    </div>
+
+    {# ── Modal coautoría institucional ── #}
+    <div class="modal fade" id="multiModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" style="font-size:1rem;font-weight:600">
+                        Artículos con múltiples autores institucionales
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="multiModalBody" style="font-size:.88rem"></div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Modal lista de artículos ── #}
+    <div class="modal fade" id="articlesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="articlesModalTitle" style="font-size:1rem;font-weight:600"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="articlesModalBody" style="font-size:.88rem"></div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Top journals (oculto temporalmente) ── #}
+    {#
     <div class="card card-full">
         <div class="sec-label">Top revistas — artículos publicados</div>
         {% for j in byJournal %}
@@ -200,23 +250,10 @@ table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accen
         </div>
         {% endfor %}
     </div>
+    #}
 
-    {# ── Researcher table ── #}
-    <div class="card card-full">
-        <div class="sec-label" style="margin-bottom:14px">Publicaciones por investigador</div>
-
-        <div class="filter-bar" id="yearFilter">
-            <span class="filter-lbl">Año</span>
-            <button class="ypill active" data-year="all">Todos</button>
-            {# JS renders year pills from data #}
-        </div>
-
-        <div class="table-scroll">
-            <table class="res-tbl" id="resTable"></table>
-        </div>
-    </div>
-
-    {# ── Coauthorship proposal ── #}
+    {# ── Coauthorship proposal (oculto temporalmente) ── #}
+    {#
     <div class="proposal-card">
         <i class="proposal-icon">🤝</i>
         <div>
@@ -228,6 +265,7 @@ table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accen
             <span class="proposal-badge">🔧 Próximamente</span>
         </div>
     </div>
+    #}
 
 </div>
 {% endblock %}
@@ -254,8 +292,9 @@ const TYPE_COLORS = {
 
 /* ── Bar chart ── */
 (function () {
-    const labels = byYear.map(r => r.year);
-    const data   = byYear.map(r => parseInt(r.cnt));
+    const filtered = byYear.filter(r => parseInt(r.year) >= 2010);
+    const labels = filtered.map(r => r.year);
+    const data   = filtered.map(r => parseInt(r.cnt));
     new Chart(document.getElementById('barChart'), {
         type: 'bar',
         data: {
@@ -281,14 +320,20 @@ const TYPE_COLORS = {
 
 /* ── Donut chart ── */
 (function () {
-    const filtered = byType.filter(r => parseInt(r.cnt) > 0);
-    new Chart(document.getElementById('donutChart'), {
+    const years    = Object.keys(byType).sort();
+    const lastYear = years[years.length - 1];
+
+    function rowsForYear(y) {
+        return (byType[y] || []).filter(r => parseInt(r.cnt) > 0);
+    }
+
+    const donutChart = new Chart(document.getElementById('donutChart'), {
         type: 'doughnut',
         data: {
-            labels: filtered.map(r => TYPE_LABELS[r.type] ?? r.type),
+            labels:   rowsForYear(lastYear).map(r => TYPE_LABELS[r.type] ?? r.type),
             datasets: [{
-                data: filtered.map(r => parseInt(r.cnt)),
-                backgroundColor: filtered.map(r => TYPE_COLORS[r.type] ?? '#6b7280'),
+                data:            rowsForYear(lastYear).map(r => parseInt(r.cnt)),
+                backgroundColor: rowsForYear(lastYear).map(r => TYPE_COLORS[r.type] ?? '#6b7280'),
                 borderWidth: 2,
             }]
         },
@@ -302,6 +347,18 @@ const TYPE_COLORS = {
             }
         }
     });
+
+    document.getElementById('donutYearFilter').addEventListener('click', e => {
+        const btn = e.target.closest('[data-dyear]');
+        if (!btn) return;
+        document.querySelectorAll('#donutYearFilter [data-dyear]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const rows = rowsForYear(btn.dataset.dyear);
+        donutChart.data.labels                      = rows.map(r => TYPE_LABELS[r.type] ?? r.type);
+        donutChart.data.datasets[0].data            = rows.map(r => parseInt(r.cnt));
+        donutChart.data.datasets[0].backgroundColor = rows.map(r => TYPE_COLORS[r.type] ?? '#6b7280');
+        donutChart.update();
+    });
 })();
 
 /* ── Researcher table ── */
@@ -314,9 +371,9 @@ const TYPE_COLORS = {
         authors[r.author_name]._total += parseInt(r.cnt);
     });
 
-    // Sorted by total DESC
+    // Sorted alphabetically by name (apellido first in most entries)
     const sortedAuthors = Object.entries(authors)
-        .sort(([, a], [, b]) => b._total - a._total);
+        .sort(([a], [b]) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
     // Extract available years, take last 5
     const allYears = [...new Set(rawAuthor.map(r => r.year))].filter(Boolean).sort();
@@ -337,29 +394,41 @@ const TYPE_COLORS = {
         const cols = yearFilter === 'all' ? tableYears : [yearFilter];
         const tbl  = document.getElementById('resTable');
 
+        const showTotal = false;
+
         const thead = `<thead><tr>
             <th>Investigador</th>
             ${cols.map(y => `<th>${y}</th>`).join('')}
-            <th class="th-total">Total</th>
+            ${showTotal ? '<th class="th-total">Total</th>' : ''}
         </tr></thead>`;
 
-        const maxYear = yearFilter !== 'all'
+        const maxYear = !showTotal
             ? Math.max(...sortedAuthors.map(([, d]) => d[yearFilter] ?? 0))
             : 0;
 
         const tbody = sortedAuthors.map(([name, data]) => {
             const total = cols.reduce((s, y) => s + (data[y] ?? 0), 0);
-            if (total === 0) return '';
+            if (yearFilter !== 'all' && total === 0) return '';
             const cells = cols.map(y => {
                 const v = data[y] ?? 0;
                 if (v === 0) return `<td class="td-zero">—</td>`;
-                const isHigh = yearFilter === 'all' ? v >= 10 : v === maxYear && maxYear > 0;
+                const isHigh = showTotal ? v >= 10 : v === maxYear && maxYear > 0;
                 return `<td class="${isHigh ? 'td-high' : ''}">${v}</td>`;
             }).join('');
-            return `<tr><td>${name}</td>${cells}<td class="td-total">${total}</td></tr>`;
-        }).filter(Boolean).join('');
+            return `<tr><td>${name}</td>${cells}${showTotal ? `<td class="td-total">${total || '—'}</td>` : ''}</tr>`;
+        }).join('');
 
-        tbl.innerHTML = `${thead}<tbody>${tbody}</tbody>`;
+        const yearTotals = cols.map(y =>
+            sortedAuthors.reduce((s, [, d]) => s + (d[y] ?? 0), 0)
+        );
+        const grandTotal = yearTotals.reduce((s, v) => s + v, 0);
+        const tfoot = `<tfoot><tr style="border-top:2px solid var(--srb-accent);font-weight:700;color:var(--srb-t1);">
+            <td style="padding:8px 0">Total</td>
+            ${yearTotals.map(v => `<td>${v || '—'}</td>`).join('')}
+            ${showTotal ? `<td class="td-total">${grandTotal || '—'}</td>` : ''}
+        </tr></tfoot>`;
+
+        tbl.innerHTML = `${thead}<tbody>${tbody}</tbody>${tfoot}`;
     }
 
     renderTable('all');
@@ -372,6 +441,108 @@ const TYPE_COLORS = {
         btn.classList.add('active');
         renderTable(btn.dataset.year);
     });
+
+    // Modal: list articles on cell click
+    const articlesUrl  = {{ path('app_stats_author_articles')|json_encode|raw }};
+    const modal        = new bootstrap.Modal(document.getElementById('articlesModal'));
+    const modalTitle   = document.getElementById('articlesModalTitle');
+    const modalBody    = document.getElementById('articlesModalBody');
+
+    document.getElementById('resTable').addEventListener('click', e => {
+        const td = e.target.closest('td');
+        const tr = e.target.closest('tr');
+        if (!td || !tr || tr.closest('tfoot')) return;
+
+        const cells    = [...tr.querySelectorAll('td')];
+        const author   = cells[0]?.textContent.trim();
+        const colIndex = cells.indexOf(td);
+        if (!author || colIndex < 1) return;
+
+        const tbl      = document.getElementById('resTable');
+        const headers  = [...tbl.querySelectorAll('thead th')];
+        const year     = colIndex < headers.length ? headers[colIndex]?.textContent.trim() : null;
+        const isYearCol = year && /^\d{4}$/.test(year);
+
+        const params = new URLSearchParams({ author });
+        if (isYearCol) params.set('year', year);
+
+        const label = isYearCol ? `${author} — ${year}` : author;
+        modalTitle.textContent = label;
+        modalBody.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+        modal.show();
+
+        fetch(`${articlesUrl}?${params}`)
+            .then(r => r.json())
+            .then(articles => {
+                if (!articles.length) {
+                    modalBody.innerHTML = '<p class="text-muted mb-0">Sin artículos para este período.</p>';
+                    return;
+                }
+                modalBody.innerHTML = articles.map((a, i) =>
+                    `<div style="padding:8px 0;border-bottom:1px solid #eceef1${i === articles.length-1 ? ';border-bottom:none' : ''}">
+                        <a href="/refs/${a.id}-${encodeURIComponent((a.title||'').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,''))}" target="_blank"
+                           style="font-weight:500;color:#1b4fa8;text-decoration:none;">${a.title || '(sin título)'}</a>
+                        <div style="font-size:.78rem;color:#8898aa;margin-top:2px;">
+                            ${a.journal ? `<span>${a.journal}</span> &middot; ` : ''}${a.year ?? ''}
+                        </div>
+                    </div>`
+                ).join('');
+            })
+            .catch(() => { modalBody.innerHTML = '<p class="text-danger mb-0">Error al cargar los artículos.</p>'; });
+    });
+    document.getElementById('resTable').style.cursor = 'pointer';
+
+    // Modal: multi-institutional articles
+    const multiUrl   = {{ path('app_stats_multi_institutional')|json_encode|raw }};
+    const multiModal = new bootstrap.Modal(document.getElementById('multiModal'));
+    const multiBody  = document.getElementById('multiModalBody');
+    let   multiCache = null;
+
+    document.getElementById('btnMulti').addEventListener('click', () => {
+        multiBody.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+        multiModal.show();
+
+        if (multiCache) { renderMulti(multiCache); return; }
+
+        fetch(multiUrl)
+            .then(r => r.json())
+            .then(data => { multiCache = data; renderMulti(data); })
+            .catch(() => { multiBody.innerHTML = '<p class="text-danger mb-0">Error al cargar los datos.</p>'; });
+    });
+
+    function renderMulti(articles) {
+        if (!articles.length) {
+            multiBody.innerHTML = '<p class="text-muted mb-0">No hay artículos con múltiples autores institucionales.</p>';
+            return;
+        }
+        // Group by year
+        const byYear = {};
+        articles.forEach(a => {
+            const y = a.year ?? 'Sin año';
+            if (!byYear[y]) byYear[y] = [];
+            byYear[y].push(a);
+        });
+        multiBody.innerHTML = Object.entries(byYear)
+            .sort(([a], [b]) => b.localeCompare(a))
+            .map(([year, list]) => `
+                <div style="margin-bottom:18px">
+                    <div style="font-weight:700;color:var(--srb-accent);font-size:.8rem;letter-spacing:.06em;
+                                text-transform:uppercase;margin-bottom:8px;padding-bottom:4px;
+                                border-bottom:2px solid var(--srb-acclt);">
+                        ${year} &mdash; ${list.length} artículo${list.length !== 1 ? 's' : ''}
+                    </div>
+                    ${list.map(a => `
+                        <div style="padding:7px 0;border-bottom:1px solid #eceef1">
+                            <a href="/refs/${a.id}-${encodeURIComponent((a.title||'').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,''))}"
+                               target="_blank" style="font-weight:500;color:#1b4fa8;text-decoration:none;">${a.title || '(sin título)'}</a>
+                            <div style="font-size:.76rem;color:#8898aa;margin-top:3px;">
+                                <span style="color:#1a6e46;font-weight:600">${a.author_count} autores CCM:</span>
+                                ${a.ccm_authors}
+                                ${a.journal ? ` &middot; <em>${a.journal}</em>` : ''}
+                            </div>
+                        </div>`).join('')}
+                </div>`).join('');
+    }
 })();
 </script>
 {% endblock %}

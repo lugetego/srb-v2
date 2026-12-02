@@ -134,28 +134,42 @@ class ReferenciaRepository extends ServiceEntityRepository
         return array_map('intval', $row);
     }
 
-    public function getStatsByYear(): array
+    public function getStatsByYear(?string $type = null): array
     {
-        $conn = $this->getEntityManager()->getConnection();
+        $conn  = $this->getEntityManager()->getConnection();
+        $where = "WHERE COALESCE(year_pub, year_preprint) IS NOT NULL
+                    AND COALESCE(year_pub, year_preprint) != ''";
+        $params = [];
+        if ($type !== null) {
+            $where   .= " AND type = ?";
+            $params[] = $type;
+        }
         return $conn->fetchAllAssociative(
             "SELECT COALESCE(year_pub, year_preprint) as year, COUNT(*) as cnt
              FROM referencia
-             WHERE COALESCE(year_pub, year_preprint) IS NOT NULL
-               AND COALESCE(year_pub, year_preprint) != ''
+             $where
              GROUP BY year
-             ORDER BY year ASC"
+             ORDER BY year ASC",
+            $params
         );
     }
 
-    public function getStatsByType(): array
+    public function getStatsByType(?int $year = null): array
     {
-        $conn = $this->getEntityManager()->getConnection();
+        $conn   = $this->getEntityManager()->getConnection();
+        $where  = "WHERE type IS NOT NULL AND type != ''";
+        $params = [];
+        if ($year !== null) {
+            $where   .= " AND COALESCE(year_pub, year_preprint) = ?";
+            $params[] = (string) $year;
+        }
         return $conn->fetchAllAssociative(
             "SELECT type, COUNT(*) as cnt
              FROM referencia
-             WHERE type IS NOT NULL AND type != ''
+             $where
              GROUP BY type
-             ORDER BY cnt DESC"
+             ORDER BY cnt DESC",
+            $params
         );
     }
 
@@ -182,10 +196,53 @@ class ReferenciaRepository extends ServiceEntityRepository
              FROM author a
              JOIN referencia_author ra ON ra.author_id  = a.id
              JOIN referencia        r  ON r.id = ra.referencia_id
-             WHERE COALESCE(r.year_pub, r.year_preprint) IS NOT NULL
+             WHERE r.type = 'article'
+               AND COALESCE(r.year_pub, r.year_preprint) IS NOT NULL
                AND COALESCE(r.year_pub, r.year_preprint) != ''
              GROUP BY a.id, a.name, year
              ORDER BY a.name ASC, year ASC"
+        );
+    }
+
+    public function getMultiInstitutionalArticles(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        return $conn->fetchAllAssociative(
+            "SELECT r.id,
+                    r.title,
+                    COALESCE(r.year_pub, r.year_preprint) as year,
+                    r.journal,
+                    COUNT(ra.author_id) as author_count,
+                    GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ' · ') as ccm_authors
+             FROM referencia r
+             JOIN referencia_author ra ON ra.referencia_id = r.id
+             JOIN author a ON a.id = ra.author_id
+             WHERE r.type = 'article'
+               AND COALESCE(r.year_pub, r.year_preprint) IS NOT NULL
+               AND COALESCE(r.year_pub, r.year_preprint) != ''
+             GROUP BY r.id, r.title, year, r.journal
+             HAVING COUNT(ra.author_id) > 1
+             ORDER BY year DESC, r.title ASC"
+        );
+    }
+
+    public function getAuthorArticles(string $authorName, ?string $year = null): array
+    {
+        $conn   = $this->getEntityManager()->getConnection();
+        $where  = "WHERE a.name = ? AND r.type = 'article'";
+        $params = [$authorName];
+        if ($year !== null) {
+            $where  .= " AND COALESCE(r.year_pub, r.year_preprint) = ?";
+            $params[] = $year;
+        }
+        return $conn->fetchAllAssociative(
+            "SELECT r.id, r.title, COALESCE(r.year_pub, r.year_preprint) as year, r.journal
+             FROM referencia r
+             JOIN referencia_author ra ON ra.referencia_id = r.id
+             JOIN author a ON a.id = ra.author_id
+             $where
+             ORDER BY year DESC, r.title ASC",
+            $params
         );
     }
 
