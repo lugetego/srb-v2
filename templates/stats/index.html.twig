@@ -1,0 +1,377 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Estadísticas — SRB{% endblock %}
+
+{% block stylesheets %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&display=swap">
+<style>
+:root {
+    --srb-bg:       #f4f6fb;
+    --srb-surface:  #ffffff;
+    --srb-border:   #e1e5ee;
+    --srb-accent:   #1b4fa8;
+    --srb-acclt:    #e8f0fb;
+    --srb-t1:       #1a1a2e;
+    --srb-t2:       #4a5568;
+    --srb-t3:       #8898aa;
+    --srb-green:    #1a6e46;
+    --srb-teal:     #0e7490;
+    --srb-purple:   #5b21b6;
+    --srb-serif:    'Libre Baskerville', Georgia, serif;
+    --srb-radius:   10px;
+    --srb-shadow:   0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+}
+
+.stats-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 0 48px; }
+
+/* header */
+.stats-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.stats-title { font-family: var(--srb-serif); font-size: 1.45rem; font-weight: 700; color: var(--srb-t1); margin: 0; }
+.stats-sub   { font-size: .82rem; color: var(--srb-t3); margin: 3px 0 0; }
+
+/* section label */
+.sec-label {
+    font-size: .7rem; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--srb-t3); margin: 0 0 12px;
+}
+
+/* filter pills */
+.filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.filter-lbl { font-size: .75rem; font-weight: 700; color: var(--srb-t3); letter-spacing: .07em; text-transform: uppercase; }
+.ypill {
+    padding: 5px 14px; border-radius: 20px; border: 1px solid var(--srb-border);
+    background: var(--srb-surface); color: var(--srb-t2);
+    font-family: 'Source Sans 3', sans-serif; font-size: .84rem; font-weight: 600;
+    cursor: pointer; transition: all .12s; font-variant-numeric: tabular-nums;
+}
+.ypill:hover { border-color: var(--srb-accent); color: var(--srb-accent); }
+.ypill.active { background: var(--srb-accent); border-color: var(--srb-accent); color: #fff; }
+
+/* KPI tiles */
+.kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+@media (max-width: 860px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 500px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+    background: var(--srb-surface); border: 1px solid var(--srb-border);
+    border-radius: var(--srb-radius); padding: 16px 18px 14px; box-shadow: var(--srb-shadow);
+}
+.kpi-lbl { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--srb-t3); margin-bottom: 6px; }
+.kpi-val { font-family: var(--srb-serif); font-size: 2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: .76rem; color: var(--srb-t3); margin-top: 5px; }
+.c-accent { color: var(--srb-accent); }
+.c-green  { color: var(--srb-green); }
+.c-teal   { color: var(--srb-teal); }
+.c-purple { color: var(--srb-purple); }
+
+/* chart cards */
+.charts-row { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 20px; }
+@media (max-width: 680px) { .charts-row { grid-template-columns: 1fr; } }
+.card {
+    background: var(--srb-surface); border: 1px solid var(--srb-border);
+    border-radius: var(--srb-radius); padding: 20px; box-shadow: var(--srb-shadow); min-width: 0;
+}
+.card-full { margin-bottom: 20px; }
+
+/* journals */
+.journal-row {
+    display: grid; grid-template-columns: 1fr auto;
+    align-items: center; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--srb-border);
+}
+.journal-row:last-child { border-bottom: none; }
+.journal-name { font-size: .88rem; color: var(--srb-t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.journal-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.jbar-bg { width: 120px; height: 5px; background: var(--srb-bg); border-radius: 3px; overflow: hidden; }
+@media (max-width: 540px) { .jbar-bg { width: 60px; } }
+.jbar-fill { height: 100%; background: var(--srb-accent); border-radius: 3px; }
+.jcount { font-size: .82rem; font-weight: 700; color: var(--srb-accent); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+
+/* researcher table */
+.table-scroll { overflow-x: auto; }
+table.res-tbl { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+table.res-tbl th {
+    font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--srb-t3); padding: 8px 10px 8px 0; border-bottom: 2px solid var(--srb-border);
+    text-align: right; white-space: nowrap;
+}
+table.res-tbl th:first-child { text-align: left; }
+table.res-tbl th.th-total { color: var(--srb-accent); border-left: 1px solid var(--srb-border); padding-left: 10px; }
+table.res-tbl tbody tr { border-bottom: 1px solid var(--srb-border); }
+table.res-tbl tbody tr:last-child { border-bottom: none; }
+table.res-tbl td { padding: 11px 10px 11px 0; color: var(--srb-t2); text-align: right; vertical-align: middle; }
+table.res-tbl td:first-child { color: var(--srb-t1); text-align: left; font-weight: 600; padding-right: 16px; }
+table.res-tbl td.td-total { font-weight: 700; color: var(--srb-accent); border-left: 1px solid var(--srb-border); padding-left: 10px; }
+table.res-tbl td.td-zero  { color: var(--srb-t3); }
+table.res-tbl td.td-high  { background: var(--srb-acclt); color: var(--srb-accent) !important; font-weight: 700; border-radius: 4px; }
+
+/* coauthorship proposal */
+.proposal-card {
+    background: var(--srb-surface); border: 1px dashed var(--srb-border);
+    border-radius: var(--srb-radius); padding: 20px; box-shadow: var(--srb-shadow);
+    display: flex; gap: 16px; align-items: flex-start; margin-bottom: 32px;
+}
+.proposal-icon { font-size: 1.8rem; flex-shrink: 0; font-style: normal; }
+.proposal-title { font-size: .95rem; font-weight: 700; color: var(--srb-t1); margin: 0 0 4px; }
+.proposal-desc  { font-size: .84rem; color: var(--srb-t2); margin: 0; line-height: 1.5; }
+.proposal-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px;
+    background: var(--srb-acclt); color: var(--srb-accent);
+    font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    margin-top: 8px;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+{% set doiPct    = totals.total > 0 ? ((totals.doi_count / totals.total * 100)|round) : 0 %}
+{% set pdfPct    = totals.total > 0 ? ((totals.pdf_count / totals.total * 100)|round) : 0 %}
+{% set artPct    = totals.total > 0 ? ((totals.article_count / totals.total * 100)|round) : 0 %}
+
+{% set journalMax = byJournal|first %}
+{% set journalMax = journalMax ? journalMax.cnt : 1 %}
+
+<div class="stats-wrap">
+
+    {# ── Header ── #}
+    <div class="stats-header">
+        <div>
+            <h1 class="stats-title">Estadísticas · SRB</h1>
+            <p class="stats-sub">Centro de Ciencias Matemáticas — UNAM · Datos en tiempo real</p>
+        </div>
+    </div>
+
+    {# ── KPI tiles ── #}
+    <div class="kpi-row">
+        <div class="kpi">
+            <div class="kpi-lbl">Referencias</div>
+            <div class="kpi-val c-accent">{{ totals.total|number_format(0, '.', ',') }}</div>
+            <div class="kpi-sub">en el sistema</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-lbl">Autores</div>
+            <div class="kpi-val">{{ totals.author_count }}</div>
+            <div class="kpi-sub">registrados</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-lbl">Cobertura DOI</div>
+            <div class="kpi-val c-green">{{ doiPct }}%</div>
+            <div class="kpi-sub">{{ totals.doi_count|number_format(0, '.', ',') }} referencias</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-lbl">Con PDF</div>
+            <div class="kpi-val c-teal">{{ pdfPct }}%</div>
+            <div class="kpi-sub">{{ totals.pdf_count|number_format(0, '.', ',') }} referencias</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-lbl">Artículos</div>
+            <div class="kpi-val c-purple">{{ totals.article_count|number_format(0, '.', ',') }}</div>
+            <div class="kpi-sub">{{ artPct }}% del total</div>
+        </div>
+    </div>
+
+    {# ── Charts ── #}
+    <div class="charts-row">
+        <div class="card">
+            <div class="sec-label">Publicaciones por año</div>
+            <canvas id="barChart" height="200"></canvas>
+        </div>
+        <div class="card">
+            <div class="sec-label">Distribución por tipo</div>
+            <canvas id="donutChart" height="240"></canvas>
+        </div>
+    </div>
+
+    {# ── Top journals ── #}
+    <div class="card card-full">
+        <div class="sec-label">Top revistas — artículos publicados</div>
+        {% for j in byJournal %}
+        <div class="journal-row">
+            <span class="journal-name" title="{{ j.journal }}">{{ j.journal }}</span>
+            <div class="journal-meta">
+                <div class="jbar-bg">
+                    <div class="jbar-fill" style="width:{{ journalMax > 0 ? ((j.cnt / journalMax * 100)|round) : 0 }}%"></div>
+                </div>
+                <span class="jcount">{{ j.cnt }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {# ── Researcher table ── #}
+    <div class="card card-full">
+        <div class="sec-label" style="margin-bottom:14px">Publicaciones por investigador</div>
+
+        <div class="filter-bar" id="yearFilter">
+            <span class="filter-lbl">Año</span>
+            <button class="ypill active" data-year="all">Todos</button>
+            {# JS renders year pills from data #}
+        </div>
+
+        <div class="table-scroll">
+            <table class="res-tbl" id="resTable"></table>
+        </div>
+    </div>
+
+    {# ── Coauthorship proposal ── #}
+    <div class="proposal-card">
+        <i class="proposal-icon">🤝</i>
+        <div>
+            <p class="proposal-title">Red de coautoría</p>
+            <p class="proposal-desc">
+                Grafo de colaboración entre investigadores del CCM. Nodos = autores, aristas ponderadas
+                por número de publicaciones en común. Permite identificar grupos de trabajo y colaboraciones externas.
+            </p>
+            <span class="proposal-badge">🔧 Próximamente</span>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+/* ── Data from Symfony ── */
+const byYear    = {{ byYear|json_encode|raw }};
+const byType    = {{ byType|json_encode|raw }};
+const rawAuthor = {{ byAuthor|json_encode|raw }};
+
+/* ── Type labels ── */
+const TYPE_LABELS = {
+    article:'Artículo', preprint:'Preprint', book:'Libro',
+    incollection:'Incollection', inproceedings:'Inproceedings',
+    proceedings:'Proceedings', thesis:'Tesis', misc:'Misc',
+};
+const TYPE_COLORS = {
+    article:'#1b4fa8', preprint:'#6d28d9', book:'#b45309',
+    incollection:'#0e7490', inproceedings:'#065f46',
+    proceedings:'#be185d', thesis:'#9a3412', misc:'#6b7280',
+};
+
+/* ── Bar chart ── */
+(function () {
+    const labels = byYear.map(r => r.year);
+    const data   = byYear.map(r => parseInt(r.cnt));
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                data,
+                backgroundColor: '#1b4fa8cc',
+                borderColor: '#1b4fa8',
+                borderWidth: 1.5,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#8898aa', font: { family: 'Source Sans 3', size: 11 } }, grid: { color: '#e1e5ee' } },
+                y: { ticks: { color: '#8898aa', font: { family: 'Source Sans 3', size: 11 } }, grid: { color: '#e1e5ee' }, beginAtZero: true },
+            }
+        }
+    });
+})();
+
+/* ── Donut chart ── */
+(function () {
+    const filtered = byType.filter(r => parseInt(r.cnt) > 0);
+    new Chart(document.getElementById('donutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: filtered.map(r => TYPE_LABELS[r.type] ?? r.type),
+            datasets: [{
+                data: filtered.map(r => parseInt(r.cnt)),
+                backgroundColor: filtered.map(r => TYPE_COLORS[r.type] ?? '#6b7280'),
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true, cutout: '62%',
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#4a5568', font: { family: 'Source Sans 3', size: 11 }, boxWidth: 12, padding: 10 }
+                }
+            }
+        }
+    });
+})();
+
+/* ── Researcher table ── */
+(function () {
+    // Pivot rawAuthor into {name: {year: cnt, _total: n}}
+    const authors = {};
+    rawAuthor.forEach(r => {
+        if (!authors[r.author_name]) authors[r.author_name] = { _total: 0 };
+        authors[r.author_name][r.year] = parseInt(r.cnt);
+        authors[r.author_name]._total += parseInt(r.cnt);
+    });
+
+    // Sorted by total DESC
+    const sortedAuthors = Object.entries(authors)
+        .sort(([, a], [, b]) => b._total - a._total);
+
+    // Extract available years, take last 5
+    const allYears = [...new Set(rawAuthor.map(r => r.year))].filter(Boolean).sort();
+    const tableYears = allYears.slice(-5);
+
+    // Build year filter pills
+    const filterBar = document.getElementById('yearFilter');
+    tableYears.forEach(y => {
+        const btn = document.createElement('button');
+        btn.className = 'ypill';
+        btn.dataset.year = y;
+        btn.textContent = y;
+        filterBar.appendChild(btn);
+    });
+
+    // Render table
+    function renderTable(yearFilter) {
+        const cols = yearFilter === 'all' ? tableYears : [yearFilter];
+        const tbl  = document.getElementById('resTable');
+
+        const thead = `<thead><tr>
+            <th>Investigador</th>
+            ${cols.map(y => `<th>${y}</th>`).join('')}
+            <th class="th-total">Total</th>
+        </tr></thead>`;
+
+        const maxYear = yearFilter !== 'all'
+            ? Math.max(...sortedAuthors.map(([, d]) => d[yearFilter] ?? 0))
+            : 0;
+
+        const tbody = sortedAuthors.map(([name, data]) => {
+            const total = cols.reduce((s, y) => s + (data[y] ?? 0), 0);
+            if (total === 0) return '';
+            const cells = cols.map(y => {
+                const v = data[y] ?? 0;
+                if (v === 0) return `<td class="td-zero">—</td>`;
+                const isHigh = yearFilter === 'all' ? v >= 10 : v === maxYear && maxYear > 0;
+                return `<td class="${isHigh ? 'td-high' : ''}">${v}</td>`;
+            }).join('');
+            return `<tr><td>${name}</td>${cells}<td class="td-total">${total}</td></tr>`;
+        }).filter(Boolean).join('');
+
+        tbl.innerHTML = `${thead}<tbody>${tbody}</tbody>`;
+    }
+
+    renderTable('all');
+
+    // Filter button handlers
+    document.getElementById('yearFilter').addEventListener('click', e => {
+        const btn = e.target.closest('.ypill');
+        if (!btn) return;
+        document.querySelectorAll('.ypill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTable(btn.dataset.year);
+    });
+})();
+</script>
+{% endblock %}

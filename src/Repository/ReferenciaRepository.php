@@ -119,6 +119,76 @@ class ReferenciaRepository extends ServiceEntityRepository
         return array_slice($counts, 0, $limit);
     }
 
+    public function getStatsTotals(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $row  = $conn->fetchAssociative(
+            "SELECT
+                (SELECT COUNT(*) FROM referencia) as total,
+                SUM(doi  IS NOT NULL AND doi  != '') as doi_count,
+                SUM(file IS NOT NULL AND file != '') as pdf_count,
+                SUM(type = 'article')               as article_count,
+                (SELECT COUNT(*) FROM author)        as author_count
+             FROM referencia"
+        );
+        return array_map('intval', $row);
+    }
+
+    public function getStatsByYear(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        return $conn->fetchAllAssociative(
+            "SELECT COALESCE(year_pub, year_preprint) as year, COUNT(*) as cnt
+             FROM referencia
+             WHERE COALESCE(year_pub, year_preprint) IS NOT NULL
+               AND COALESCE(year_pub, year_preprint) != ''
+             GROUP BY year
+             ORDER BY year ASC"
+        );
+    }
+
+    public function getStatsByType(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        return $conn->fetchAllAssociative(
+            "SELECT type, COUNT(*) as cnt
+             FROM referencia
+             WHERE type IS NOT NULL AND type != ''
+             GROUP BY type
+             ORDER BY cnt DESC"
+        );
+    }
+
+    public function getStatsByJournal(int $limit = 10): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        return $conn->fetchAllAssociative(
+            "SELECT journal, COUNT(*) as cnt
+             FROM referencia
+             WHERE journal IS NOT NULL AND journal != ''
+             GROUP BY journal
+             ORDER BY cnt DESC
+             LIMIT " . (int) $limit
+        );
+    }
+
+    public function getStatsByAuthor(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        return $conn->fetchAllAssociative(
+            "SELECT a.name as author_name,
+                    COALESCE(r.year_pub, r.year_preprint) as year,
+                    COUNT(r.id) as cnt
+             FROM author a
+             JOIN referencia_author ra ON ra.author_id  = a.id
+             JOIN referencia        r  ON r.id = ra.referencia_id
+             WHERE COALESCE(r.year_pub, r.year_preprint) IS NOT NULL
+               AND COALESCE(r.year_pub, r.year_preprint) != ''
+             GROUP BY a.id, a.name, year
+             ORDER BY a.name ASC, year ASC"
+        );
+    }
+
     public function getNextPreprintNumber(int $year): string
     {
         $conn = $this->getEntityManager()->getConnection();

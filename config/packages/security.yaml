@@ -56,6 +56,9 @@ security:
         - { path: ^/refs/\d+/edit$,      roles: ROLE_USER }
         - { path: ^/refs/\d+/delete$,    roles: ROLE_USER }
 
+        # Estadísticas — solo administradores
+        - { path: ^/stats,               roles: ROLE_ADMIN }
+
         # Gestión de autores — solo administradores
         - { path: ^/authors/new$,        roles: ROLE_ADMIN }
         - { path: ^/authors/\d+/edit$,   roles: ROLE_ADMIN }
