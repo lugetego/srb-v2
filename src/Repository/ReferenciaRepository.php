@@ -41,14 +41,37 @@ class ReferenciaRepository extends ServiceEntityRepository
         }
 
         if (empty($criteria['allYears'])) {
-            $yearField = ($criteria['type'] ?? '') === 'preprint' ? 'r.yearPreprint' : 'r.yearPub';
-            if (!empty($criteria['yearStart'])) {
-                $qb->andWhere($yearField . ' >= :yearStart')
-                   ->setParameter('yearStart', $criteria['yearStart']);
-            }
-            if (!empty($criteria['yearEnd'])) {
-                $qb->andWhere($yearField . ' <= :yearEnd')
-                   ->setParameter('yearEnd', $criteria['yearEnd']);
+            $typeFilter = ($criteria['type'] ?? '');
+            $hasYearStart = !empty($criteria['yearStart']);
+            $hasYearEnd   = !empty($criteria['yearEnd']);
+
+            if ($hasYearStart || $hasYearEnd) {
+                if ($typeFilter !== 'all' && $typeFilter !== '') {
+                    // Type explicitly selected: use the right year field directly
+                    $yearField = $typeFilter === 'preprint' ? 'r.yearPreprint' : 'r.yearPub';
+                    if ($hasYearStart) {
+                        $qb->andWhere($yearField . ' >= :yearStart')
+                           ->setParameter('yearStart', $criteria['yearStart']);
+                    }
+                    if ($hasYearEnd) {
+                        $qb->andWhere($yearField . ' <= :yearEnd')
+                           ->setParameter('yearEnd', $criteria['yearEnd']);
+                    }
+                } else {
+                    // All types: mirror getYear() — preprints use yearPreprint, others use yearPub
+                    if ($hasYearStart) {
+                        $qb->andWhere(
+                            '(r.type = :_yt AND r.yearPreprint >= :yearStart) OR (r.type != :_yt AND r.yearPub >= :yearStart)'
+                        )->setParameter('_yt', 'preprint')
+                         ->setParameter('yearStart', $criteria['yearStart']);
+                    }
+                    if ($hasYearEnd) {
+                        $qb->andWhere(
+                            '(r.type = :_yt AND r.yearPreprint <= :yearEnd) OR (r.type != :_yt AND r.yearPub <= :yearEnd)'
+                        )->setParameter('_yt', 'preprint')
+                         ->setParameter('yearEnd', $criteria['yearEnd']);
+                    }
+                }
             }
         }
 
