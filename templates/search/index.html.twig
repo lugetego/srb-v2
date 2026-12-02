@@ -288,14 +288,14 @@ table#searchTable tbody td { padding: 14px 0 !important; border: none !important
                 <label for="s_yearStart">Año desde</label>
                 <input type="number" id="s_yearStart" name="yearStart"
                        value="{{ app.request.query.get('yearStart', '') }}"
-                       min="1990" max="{{ 'now'|date('Y') }}" placeholder="1990">
+                       min="1990" max="{{ ('now'|date('Y')) + 2 }}" placeholder="desde…">
             </div>
             <span class="srb-year-sep">—</span>
             <div class="srb-year-field">
                 <label for="s_yearEnd">Año hasta</label>
                 <input type="number" id="s_yearEnd" name="yearEnd"
                        value="{{ app.request.query.get('yearEnd', '') }}"
-                       min="1990" max="{{ 'now'|date('Y') }}" placeholder="{{ 'now'|date('Y') }}">
+                       min="1990" max="{{ ('now'|date('Y')) + 2 }}" placeholder="hasta…">
             </div>
             <div class="srb-toggle-wrap">
                 <label class="srb-toggle">
