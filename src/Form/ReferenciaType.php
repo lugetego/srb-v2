@@ -20,10 +20,8 @@ class ReferenciaType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $currentYear = (int) date('Y');
-        $years = array_combine(
-            range($currentYear + 2, 1990),
-            range($currentYear + 2, 1990)
-        );
+        $range = array_map('strval', range($currentYear + 2, 1990));
+        $years = array_combine($range, $range);
 
         $builder
             ->add('type', ChoiceType::class, [

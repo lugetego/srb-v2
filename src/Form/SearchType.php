@@ -15,7 +15,8 @@ class SearchType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $currentYear = (int) date('Y');
-        $years = ['' => null] + array_combine(range($currentYear + 2, 1990), range($currentYear + 2, 1990));
+        $range = array_map('strval', range($currentYear + 2, 1990));
+        $years = ['' => null] + array_combine($range, $range);
 
         $types = ['All' => 'all'] + Referencia::TYPES;
 
