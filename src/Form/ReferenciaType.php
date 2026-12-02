@@ -21,8 +21,8 @@ class ReferenciaType extends AbstractType
     {
         $currentYear = (int) date('Y');
         $years = array_combine(
-            range($currentYear, 1990),
-            range($currentYear, 1990)
+            range($currentYear + 2, 1990),
+            range($currentYear + 2, 1990)
         );
 
         $builder
