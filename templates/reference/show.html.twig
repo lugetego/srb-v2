@@ -210,8 +210,8 @@ body { background: var(--srb-bg); font-family: 'Source Sans 3', system-ui, sans-
     {% endmacro %}
 
     <dl class="srb-meta-grid">
-        {{ _self.field('Year', ref.yearPub) }}
-        {{ _self.field('Year', ref.yearPreprint) }}
+        {% if ref.yearPub %}{{ _self.field('Year published', ref.yearPub) }}{% endif %}
+        {% if ref.yearPreprint %}{{ _self.field('Preprint year', ref.yearPreprint) }}{% endif %}
         {{ _self.field('Journal', ref.journal) }}
         {{ _self.field('Volume', ref.volume) }}
         {{ _self.field('Issue', ref.issue) }}
