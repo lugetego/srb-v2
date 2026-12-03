@@ -227,6 +227,42 @@ class ReferenciaRepository extends ServiceEntityRepository
         );
     }
 
+    public function getReportByYear(string $year): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $rows = $conn->fetchAllAssociative(
+            "SELECT
+                a.id   as author_id,
+                a.name as author_name,
+                r.id, r.title, r.author,
+                COALESCE(r.year_pub, r.year_preprint) as year,
+                r.journal, r.volume, r.issue, r.pages,
+                r.doi, r.issn, r.url,
+                r.mathscinet, r.zmath, r.inspires
+             FROM author a
+             JOIN referencia_author ra ON ra.author_id  = a.id
+             JOIN referencia        r  ON r.id = ra.referencia_id
+             WHERE r.type = 'article'
+               AND COALESCE(r.year_pub, r.year_preprint) = ?
+             ORDER BY a.name ASC, r.title ASC",
+            [$year]
+        );
+
+        // Group by author
+        $grouped = [];
+        foreach ($rows as $row) {
+            $key = $row['author_id'];
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = ['name' => $row['author_name'], 'articles' => []];
+            }
+            $id = $row['id'];
+            if (!isset($grouped[$key]['articles'][$id])) {
+                $grouped[$key]['articles'][$id] = $row;
+            }
+        }
+        return $grouped;
+    }
+
     public function getMultiInstitutionalArticles(): array
     {
         $conn = $this->getEntityManager()->getConnection();

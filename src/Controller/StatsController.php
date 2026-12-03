@@ -14,6 +14,24 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class StatsController extends AbstractController
 {
+    #[Route('/report', name: 'app_stats_report', methods: ['GET'])]
+    public function report(Request $request, ReferenciaRepository $repo): Response
+    {
+        $year    = $request->query->getString('year', (string) date('Y'));
+        $grouped = $repo->getReportByYear($year);
+
+        $availableYears = array_map(
+            fn($r) => $r['year'],
+            $repo->getStatsByYear('article')
+        );
+
+        return $this->render('stats/report.html.twig', [
+            'year'           => $year,
+            'grouped'        => $grouped,
+            'availableYears' => array_reverse($availableYears),
+        ]);
+    }
+
     #[Route('/multi-institutional', name: 'app_stats_multi_institutional', methods: ['GET'])]
     public function multiInstitutional(ReferenciaRepository $repo): JsonResponse
     {
