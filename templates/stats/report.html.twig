@@ -196,7 +196,9 @@
 
         {% for artId, art in data.articles %}
         <div class="rp-article">
-            <div class="rp-article-title">{{ art.title }}</div>
+            <div class="rp-article-title rp-field-value" data-copy="{{ art.title }}" style="cursor:pointer;">
+                {{ art.title }}<i class="bi bi-clipboard copy-icon"></i>
+            </div>
             <div class="rp-fields">
 
                 {% if art.author %}
