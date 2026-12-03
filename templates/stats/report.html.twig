@@ -187,6 +187,17 @@
 {% if grouped is empty %}
     <div class="rp-empty">No hay artículos registrados para {{ year }}.</div>
 {% else %}
+    {% set uniqueIds = [] %}
+    {% for data in grouped %}
+        {% for artId, art in data.articles %}
+            {% if artId not in uniqueIds %}{% set uniqueIds = uniqueIds|merge([artId]) %}{% endif %}
+        {% endfor %}
+    {% endfor %}
+    <p style="font-size:.82rem;color:var(--rp-t3);margin-bottom:16px;">
+        {{ uniqueIds|length }} artículo{{ uniqueIds|length != 1 ? 's' : '' }} únicos
+        &middot; {{ grouped|length }} investigador{{ grouped|length != 1 ? 'es' : '' }}
+        &middot; {{ year }}
+    </p>
     {% for authorId, data in grouped %}
     <div class="rp-author">
         <div class="rp-author-header">
