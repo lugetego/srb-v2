@@ -260,9 +260,21 @@
                 {% if art.pages %}
                 <div class="rp-field">
                     <span class="rp-field-label">Páginas</span>
-                    <span class="rp-field-value" data-copy="{{ art.pages }}">
-                        {{ art.pages }}<i class="bi bi-clipboard copy-icon"></i>
-                    </span>
+                    {% set pageParts = art.pages|replace({'–': '-', '—': '-'})|split('-') %}
+                    {% if pageParts|length == 2 %}
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="rp-field-value" data-copy="{{ pageParts[0]|trim }}" title="Página inicio">
+                                {{ pageParts[0]|trim }}<i class="bi bi-clipboard copy-icon"></i>
+                            </span>
+                            <span class="rp-field-value" data-copy="{{ pageParts[1]|trim }}" title="Página fin">
+                                {{ pageParts[1]|trim }}<i class="bi bi-clipboard copy-icon"></i>
+                            </span>
+                        </div>
+                    {% else %}
+                        <span class="rp-field-value" data-copy="{{ art.pages }}">
+                            {{ art.pages }}<i class="bi bi-clipboard copy-icon"></i>
+                        </span>
+                    {% endif %}
                 </div>
                 {% endif %}
 
