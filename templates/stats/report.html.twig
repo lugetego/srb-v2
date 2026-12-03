@@ -262,10 +262,11 @@
                     <span class="rp-field-label">Páginas</span>
                     {% set pageParts = art.pages|replace({'–': '-', '—': '-'})|split('-') %}
                     {% if pageParts|length == 2 %}
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                             <span class="rp-field-value" data-copy="{{ pageParts[0]|trim }}" title="Página inicio">
                                 {{ pageParts[0]|trim }}<i class="bi bi-clipboard copy-icon"></i>
                             </span>
+                            <span style="color:var(--rp-t3);font-size:.8rem;user-select:none;">–</span>
                             <span class="rp-field-value" data-copy="{{ pageParts[1]|trim }}" title="Página fin">
                                 {{ pageParts[1]|trim }}<i class="bi bi-clipboard copy-icon"></i>
                             </span>
