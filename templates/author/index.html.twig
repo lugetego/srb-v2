@@ -117,6 +117,8 @@ table#authorsTable tbody td {
 .au-chip-thesis       { background: #fff4ee; color: #9a3412; }
 .au-chip-misc         { background: #f0f0f0; color: #666; }
 .au-chip-default      { background: #f0f0f0; color: #555; }
+.au-chip { cursor: pointer; transition: filter .12s, box-shadow .12s; }
+.au-chip:hover { filter: brightness(.92); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .au-actions { white-space: nowrap; }
 .au-btn {
     display: inline-flex; align-items: center; justify-content: center;
@@ -176,15 +178,15 @@ table#authorsTable tbody td {
                 {% endif %}
             </td>
             <td class="au-count">
-                <a href="{{ path('app_author_show', {id: author.id}) }}" style="text-decoration:none;">
-                    <div class="au-type-chips">
-                    {% for type, count in typeCounts %}
-                    <span class="au-chip au-chip-{{ type in typeLabels|keys ? type : 'default' }}">
-                        {{ typeLabels[type] ?? type }} {{ count }}
-                    </span>
-                    {% endfor %}
-                    </div>
+                <div class="au-type-chips">
+                {% for type, count in typeCounts %}
+                <a href="{{ path('app_author_show', {id: author.id}) }}?type={{ type }}"
+                   class="au-chip au-chip-{{ type in typeLabels|keys ? type : 'default' }}"
+                   style="text-decoration:none;">
+                    {{ typeLabels[type] ?? type }} {{ count }}
                 </a>
+                {% endfor %}
+                </div>
             </td>
             <td class="au-actions">
                 {% if is_granted('ROLE_ADMIN') %}
