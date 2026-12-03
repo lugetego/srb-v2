@@ -24,9 +24,18 @@ class AuthorController extends AbstractController
     }
 
     #[Route('/{id}/show', name: 'app_author_show', methods: ['GET'])]
-    public function show(Author $author): Response
+    public function show(Author $author, Request $request): Response
     {
-        return $this->render('author/show.html.twig', ['author' => $author]);
+        $typeFilter = $request->query->getString('type', '');
+        $pubs = $typeFilter !== ''
+            ? $author->getPublications()->filter(fn($r) => $r->getType() === $typeFilter)->getValues()
+            : $author->getPublications()->getValues();
+
+        return $this->render('author/show.html.twig', [
+            'author'     => $author,
+            'pubs'       => $pubs,
+            'typeFilter' => $typeFilter,
+        ]);
     }
 
     #[Route('/new', name: 'app_author_new', methods: ['GET', 'POST'])]

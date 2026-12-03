@@ -141,13 +141,27 @@ table#pubsTable tbody td { padding: 12px 10px 12px 0 !important; border: none !i
 
     <hr class="srb-divider">
 
-    {% if author.publications|length > 0 %}
+    {% if typeFilter %}
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+        {% set typeCls2 = typeMap[typeFilter][0] ?? 'srb-badge-misc' %}
+        {% set typeLbl2 = typeMap[typeFilter][1] ?? typeFilter %}
+        <span style="font-size:.82rem;color:var(--srb-t3);">
+            Mostrando solo:
+        </span>
+        <span class="srb-type-badge {{ typeCls2 }}" style="font-size:.72rem;">{{ typeLbl2 }}</span>
+        <a href="{{ path('app_author_show', {id: author.id}) }}" style="font-size:.8rem;color:var(--srb-t3);text-decoration:none;">
+            <i class="bi bi-x"></i> Ver todas
+        </a>
+    </div>
+    {% endif %}
+
+    {% if pubs|length > 0 %}
     <table id="pubsTable">
         <thead>
             <tr><th>Título</th><th>Tipo</th><th></th></tr>
         </thead>
         <tbody>
-        {% for ref in author.publications %}
+        {% for ref in pubs %}
         {% set typeCls   = typeMap[ref.type][0] ?? 'srb-badge-misc' %}
         {% set typeLabel = typeMap[ref.type][1] ?? ref.type %}
         {% set bparts = [] %}
@@ -185,14 +199,25 @@ table#pubsTable tbody td { padding: 12px 10px 12px 0 !important; border: none !i
                 <p class="pub-biblio">{{ bparts|join(', ') }}</p>
                 {% endif %}
             </td>
-            <td><span class="srb-type-badge {{ typeCls }}">{{ typeLabel }}</span></td>
+            <td>
+                <a href="{{ path('app_author_show', {id: author.id}) }}?type={{ ref.type }}"
+                   class="srb-type-badge {{ typeCls }}"
+                   style="text-decoration:none;">{{ typeLabel }}</a>
+            </td>
             <td class="pub-year">{{ ref.year ?? '' }}</td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
     {% else %}
-    <p class="srb-empty">No hay publicaciones vinculadas a este autor.</p>
+    <p class="srb-empty">
+        {% if typeFilter %}
+            No hay publicaciones de tipo <strong>{{ typeMap[typeFilter][1] ?? typeFilter }}</strong> para este autor.
+            <a href="{{ path('app_author_show', {id: author.id}) }}" style="color:var(--srb-accent);">Ver todas</a>
+        {% else %}
+            No hay publicaciones vinculadas a este autor.
+        {% endif %}
+    </p>
     {% endif %}
 
 </div>
